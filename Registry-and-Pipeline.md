@@ -6,7 +6,7 @@ The registration process and data pipeline functionality are required to satisfy
 
 ```mermaid
 graph TD;
-  Registry-->Root_Block;
+  Registry---Root_Block;
   Root_Block-->Filter_Block;
   Filter_Block-->Process_Block_1(Process_Block);
   Filter_Block-->Process_Block_2(Process_Block);
