@@ -10,7 +10,7 @@ graph TD;
   Root_Block-->Filter_Block;
   Filter_Block-->Process_Block_1(Process_Block);
   Filter_Block-->Process_Block_2(Process_Block);
-  Filter_Block-->Stats_Block
+  Filter_Block-->Statistics_Block
   Process_Block_1(Process_Block)-->Training_Block;
   Process_Block_2(Process_Block)-->Training_Block;
 ```
@@ -31,7 +31,7 @@ Block starts a schedule a heartbeat with the registry every minute to recreate t
 - Case **Root_Block** not yet initialized. The registry looks into the already registered block, identifies `Root_Block` was not registered, and stores the dependency. When `Root_Block` registers, the registry calls `/api/v1/pipeline/upstream_present` on the Requesting `Filter_Block` host letting this know that an upstream dependency had become available. 
 
 3. Current block receives the upstream blocks that are already initialized or a request to `/api/v1/pipeline/upstream_present`. In addition, the current block will make a request to `/api/v1/pipeline/register_downstream` with the current block identifier and host to let the upstream block know that there is a downstream block that depends on its data. 
-For the case presented above where `Filter_Block` has three downstream dependencies: 2 `Process_Block` and 1 `Stats_Block`, the block will store 2 data dependencies for but have 2 hosts for the `Process_Block`. Therefore, when multiple blocks with the same identifier register to an upstream block, the latter will be required to send different data to the two blocks. This will be the case where one can decide to spawn multiple processing or training blocks to execute the same task in parallel and aggregate the results.
+For the case presented above where `Filter_Block` has three downstream dependencies: 2 `Process_Block` and 1 `Statistics_Block`, the block will store 2 data dependencies for but have 2 hosts for the `Process_Block`. Therefore, when multiple blocks with the same identifier register to an upstream block, the latter will be required to send different data to the two blocks. This will be the case where one can decide to spawn multiple processing or training blocks to execute the same task in parallel and aggregate the results.
 
 
 When new data is available at the `Root_Block` level (1000 items) the block will request from all registered downstream blocks (in this case is just one: `Filter_Block`) the amount of items it can process at once `[GET] /api/v1/pipeline/ingest`. Considering that the `Filter_Block` is capable of processing 100 rows at once it will send back to the upstream a body `{ count: 100 }`. The upstream dependency is responsible for keeping a cursor to the last item that was sent to a specific downstream identifier. This is important when one block has two (or more) downstream blocks having the same identifier (`Filter_Block -> Process_Block`). In this case, when each of the downstream blocks finishes the processing and is required to ask for more data the upstream block should not send the same items. 
@@ -42,14 +42,14 @@ Filter_Block->>Process_Block_1: what is your processing power?
 Process_Block_1->>Filter_Block: 100
 Filter_Block->>Process_Block_2: what is your processing power?
 Process_Block_1->>Filter_Block: 10
-Filter_Block->>Stats_Block: what is your processing power?
-Stats_Block->>Filter_Block: 10000
+Filter_Block->>Statistics_Block: what is your processing power?
+Statistics_Block->>Filter_Block: 10000
 Filter_Block->>Process_Block_1: start from item 0
 Filter_Block->>Process_Block_2: start from item 100
-Filter_Block->>Stats_Block: start from item 0
+Filter_Block->>Statistics_Block: start from item 0
 Process_Block_1->>Filter_Block: give me 100 starting with 0
 Process_Block_2->>Filter_Block: give me 10 starting with 100
-Stats_Block->>Filter_Block: give me 10000 starting with 0
+Statistics_Block->>Filter_Block: give me 10000 starting with 0
 Process_Block_2->>Filter_Block: done
 Filter_Block->>Process_Block_2: start from item 110
 Process_Block_2->>Filter_Block: give me 10 starting with 110
